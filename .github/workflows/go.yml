@@ -1,0 +1,101 @@
+name: Go
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # A PR touching only ui/web/src/ skips the build job instead of not starting
+  # the workflow: a skipped job satisfies a required check, a missing one does
+  # not.
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      go: ${{ steps.filter.outputs.go }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 2
+
+    - id: filter
+      run: |
+        if [ "$GITHUB_EVENT_NAME" = pull_request ] && ! git diff --name-only HEAD^1 HEAD | grep -qv '^ui/web/src/'; then
+          echo "go=false" >> "$GITHUB_OUTPUT"
+        else
+          echo "go=true" >> "$GITHUB_OUTPUT"
+        fi
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # The kortex coverage upload authenticates with the job's OIDC token.
+      id-token: write
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        fetch-depth: 2
+
+    - name: Set up Go
+      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      with:
+        go-version-file: 'go.mod'
+
+    - name: Build
+      run: |
+        go build -v ./...
+        go build tool
+
+    # Produce a coverage profile and a JUnit XML in one run. The `timeout -s
+    # QUIT 5m` wrapper is kept so a hung test still dumps goroutine stacks.
+    # continue-on-error + explicit exit keeps the upload steps reachable on
+    # failure (that is when test results are most useful); a later step
+    # re-surfaces the failure.
+    - name: Test
+      id: gotest
+      continue-on-error: true
+      run: |
+        set -o pipefail
+        set +e # disable errexit
+        # -p 4 caps how many package test binaries run at once. Several
+        # packages (api, diag, maintenance) each spin up pebble caches and do
+        # real encryption/snapshot work; with the default parallelism they
+        # over-subscribe the runner's cores, starve each other, and blow the
+        # per-test timeout -- which kills the whole package and reports every
+        # test in it as failed-to-return. Capping concurrency keeps the run both
+        # fast and reliable.
+        timeout -s QUIT 5m go test -v -p 4 -coverprofile=coverage.out -covermode=atomic -timeout 2m -json ./... > out.json
+        status=$?
+        if [ $status -ne 0 ]; then
+          jq -j 'select(.Output != null) | .Output' out.json
+        fi
+        go tool go-junit-report -parser gojson -set-exit-code < out.json > junit.xml
+        echo "test_exit=$status" >> "$GITHUB_OUTPUT"
+        exit $status
+
+    # kortex gets the same reports, sent by the uploader it serves (a public
+    # repository cannot use its action) with the job's OIDC token: no secret.
+    # A pull request from a fork gets no token and uploads nothing. Failing
+    # here is a warning, never a failed build.
+    - name: Upload coverage and test results to kortex
+      if: ${{ !cancelled() }}
+      run: |
+        if ! curl -fsSL --retry 3 https://kortex.plakar.io/dl/kortex-linux-amd64 -o "$RUNNER_TEMP/kortex"; then
+          echo "::warning title=kortex coverage upload::could not fetch the uploader"
+          exit 0
+        fi
+        chmod +x "$RUNNER_TEMP/kortex"
+        "$RUNNER_TEMP/kortex" coverage upload --url https://kortex.plakar.io coverage.out junit.xml
+
+    - name: Fail if tests failed
+      if: ${{ steps.gotest.outputs.test_exit != '0' }}
+      run: exit 1

@@ -1,0 +1,128 @@
+.Dd October 30, 2026
+.Dt PLAKAR-RESTORE 1
+.Os
+.Sh NAME
+.Nm plakar-restore
+.Nd Restore files from a Plakar snapshot
+.Sh SYNOPSIS
+.Nm plakar restore
+.Op Fl category Ar category
+.Op Fl environment Ar environment
+.Op Fl job Ar job
+.Op Fl name Ar name
+.Op Fl perimeter Ar perimeter
+.Op Fl post-hook Ar command
+.Op Fl pre-hook Ar command
+.Op Fl tag Ar tag
+.Op Fl to Ar directory
+.Op Fl o Ar option Ns No = Ns Ar value
+.Op Ar snapshotID : Ns Ar path ...
+.Sh DESCRIPTION
+The
+.Nm plakar restore
+command is used to restore files and directories at
+.Ar path
+from a specified Plakar snapshot to the local file system.
+If
+.Ar path
+is omitted, then all the files in the specified
+.Ar snapshotID
+are restored.
+If no
+.Ar snapshotID
+is provided, the command attempts to restore the current working
+directory from the last matching snapshot.
+.Pp
+The options are as follows:
+.Bl -tag -width Ds
+.It Fl name Ar string
+Only apply command to snapshots that match
+.Ar name .
+.It Fl category Ar string
+Only apply command to snapshots that match
+.Ar category .
+.It Fl environment Ar string
+Only apply command to snapshots that match
+.Ar environment .
+.It Fl perimeter Ar string
+Only apply command to snapshots that match
+.Ar perimeter .
+.It Fl job Ar string
+Only apply command to snapshots that match
+.Ar job .
+.It Fl tag Ar string
+Only apply command to snapshots that match
+.Ar tag .
+.It Fl pre-hook Ar command
+Run
+.Ar command
+in a shell before starting the restore.
+If the command exits with a non-zero status, restore is aborted.
+.It Fl post-hook Ar command
+Run
+.Ar command
+in a shell after a successful restore.
+If the command exits with a non-zero status, a warning is logged and
+the restore still succeeds.
+.It Fl to Ar directory
+Specify the base directory to which the files will be restored.
+If omitted, a directory named
+.Pa plakar-YYYYMMDDHHMMSS
+is created in the current working directory and the files are
+restored there.
+.It Fl o Ar option Ns No = Ns Ar value
+Can be used to pass extra arguments to the destination connector.
+The given
+.Ar option
+takes precedence over the configuration file.
+.Pp
+When restoring to the local file system, the following options are
+recognized:
+.Bl -tag -width skip_permissions
+.It Cm skip_permissions Ns = Ns Cm true
+Do not restore file modes.
+By default the mode recorded in the snapshot is restored, including
+the setuid, setgid and sticky bits.
+.It Cm skip_ownership Ns = Ns Cm true
+Do not restore file ownership.
+By default, when running as root, files are given the user and group
+recorded in the snapshot.
+.El
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+Restore all files from a specific snapshot to a new timestamped directory
+in the current directory:
+.Bd -literal -offset indent
+$ plakar restore abc123
+.Ed
+.Pp
+Restore to a specific directory:
+.Bd -literal -offset indent
+$ plakar restore -to /mnt/ abc123
+.Ed
+.Pp
+Restore specific path to a specific directory:
+.Bd -literal -offset indent
+$ plakar restore -to /mnt/ abc123:/etc/apache2
+.Ed
+.Pp
+Restore to a specific destination:
+.Bd -literal -offset indent
+$ plakar restore -to @s3target abc123
+.Ed
+.Pp
+Restore specific path to a specific destination :
+.Bd -literal -offset indent
+$ plakar restore -to  @s3target abc123:/etc/apache2
+.Ed
+.Pp
+Restore without reproducing the modes and ownership recorded in the
+snapshot:
+.Bd -literal -offset indent
+$ plakar restore -o skip_permissions=true -o skip_ownership=true abc123
+.Ed
+.Sh SEE ALSO
+.Xr plakar 1 ,
+.Xr plakar-backup 1

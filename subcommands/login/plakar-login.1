@@ -1,0 +1,70 @@
+.Dd May 5, 2026
+.Dt PLAKAR-LOGIN 1
+.Os
+.Sh NAME
+.Nm plakar-login
+.Nd Authenticate to Plakar services
+.Sh SYNOPSIS
+.Nm plakar login
+.Op Fl no-spawn
+.Op Fl status
+.Oo
+.Fl email Ar email | Fl env | Fl github
+.Oc
+.Sh DESCRIPTION
+The
+.Nm plakar login
+command initiates an authentication flow with the Plakar platform.
+Login is optional for most
+.Nm plakar
+commands but required to enable certain services, such as alerting.
+See also
+.Xr plakar-service 1 .
+.Pp
+Only one authentication method may be specified per invocation: the
+.Fl email ,
+.Fl env ,
+and
+.Fl github
+options are mutually exclusive.
+If neither is provided,
+.Fl github
+is assumed.
+.Pp
+The options are as follows:
+.Bl -tag -width Ds
+.It Fl email Ar email
+Send a login link to the specified email address.
+Visiting that link will authenticate
+.Nm plakar .
+.It Fl env
+Persist the value of the
+.Ev PLAKAR_TOKEN
+environment variable into the configuration.
+Generate this token with
+.Xr plakar-token-create 1 .
+.It Fl github
+Use GitHub OAuth to authenticate.
+A browser will be spawned to initiate the OAuth flow unless
+.Fl no-spawn
+is specified.
+.It Fl no-spawn
+Do not automatically open a browser window for authentication flows.
+.It Fl status
+Check whether the user is currently logged in.
+This option cannot be used with any other options.
+.El
+.Sh EXAMPLES
+Start a login via email:
+.Bd -literal -offset indent
+$ plakar login -email user@example.com
+.Ed
+.Pp
+Authenticate via GitHub (default, opens browser):
+.Bd -literal -offset indent
+$ plakar login
+.Ed
+.Sh SEE ALSO
+.Xr plakar 1 ,
+.Xr plakar-logout 1 ,
+.Xr plakar-service 1

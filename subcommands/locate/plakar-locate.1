@@ -1,0 +1,53 @@
+.Dd May 5, 2026
+.Dt PLAKAR-LOCATE 1
+.Os
+.Sh NAME
+.Nm plakar-locate
+.Nd Find filenames in a Plakar snapshot
+.Sh SYNOPSIS
+.Nm plakar locate
+.Op Fl snapshot Ar snapshotID
+.Ar patterns ...
+.Sh DESCRIPTION
+The
+.Nm plakar locate
+command searches snapshots to find file names matching any of the given
+.Ar patterns
+and prints the abbreviated snapshot ID and the full path of the
+matched files.
+Matching works according to the shell globbing rules.
+.Pp
+If no
+.Fl snapshot
+nor location flags are given,
+.Nm plakar locate
+will search in all snapshots.
+.Pp
+In addition to the flags described below,
+.Nm plakar locate
+supports the location flags documented in
+.Xr plakar-query 7
+to precisely select snapshots.
+.Pp
+The options are as follows:
+.Bl -tag -width Ds
+.It Fl snapshot Ar snapshotID
+Limit the search to the given snapshot.
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+Search for files ending in
+.Dq wd :
+.Bd -literal -offset indent
+$ plakar locate '*wd'
+abc123:/etc/master.passwd
+abc123:/etc/passwd
+.Ed
+.Sh SEE ALSO
+.Xr plakar 1 ,
+.Xr plakar-backup 1 ,
+.Xr plakar-query 7
+.Sh CAVEATS
+The patterns may have to be quoted to avoid the shell attempting to
+expand them.

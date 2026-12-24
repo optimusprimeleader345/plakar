@@ -1,0 +1,39 @@
+.Dd July 11, 2025
+.Dt PLAKAR-PKG-CREATE 1
+.Os
+.Sh NAME
+.Nm plakar-pkg-create
+.Nd Package a plugin
+.Sh SYNOPSIS
+.Nm plakar pkg create
+.Op Fl out Ar file
+.Ar manifest.yaml Ar version
+.Sh DESCRIPTION
+The
+.Nm plakar pkg create
+assembles a plugin using the provided
+.Xr plakar-pkg-manifest.yaml 5
+and version.
+.Pp
+All the files needed for the plugin need to be already available,
+i.e. executables must already be built.
+.Pp
+All external files must reside in the same directory as the
+.Ar manifest.yaml
+or in subdirectories.
+.Pp
+The options are as follows:
+.Bl -tag -width Ds
+.It Fl out Ar file
+Write the plugin package to
+.Ar file .
+By default, the package is written to
+.Pa name_version_os_arch.ptar
+in the current directory.
+.El
+.Sh SEE ALSO
+.Xr plakar-pkg-add 1 ,
+.Xr plakar-pkg-build 1 ,
+.Xr plakar-pkg-rm 1 ,
+.Xr plakar-pkg-show 1 ,
+.Xr plakar-pkg-manifest.yaml 5

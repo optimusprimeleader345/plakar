@@ -1,0 +1,63 @@
+.Dd May 5, 2026
+.Dt PLAKAR-RM 1
+.Os
+.Sh NAME
+.Nm plakar-rm
+.Nd Remove snapshots from a Plakar repository
+.Sh SYNOPSIS
+.Nm plakar rm
+.Op Fl apply
+.Op Ar snapshotID ...
+.Sh DESCRIPTION
+The
+.Nm plakar rm
+command deletes snapshots from a Plakar repository.
+Snapshots can be filtered for deletion by age, by tag, or by
+specifying the snapshot IDs to remove.
+If no
+.Ar snapshotID
+are provided, either
+.Fl older
+or
+.Fl tag
+must be specified to filter the snapshots to delete.
+.Pp
+In addition to the flags described below,
+.Nm plakar rm
+supports the location flags documented in
+.Xr plakar-query 7
+to precisely select snapshots.
+.Pp
+The arguments are as follows:
+.Bl -tag -width Ds
+.It Fl apply
+Delete the matching snapshots.
+By default,
+.Nm plakar rm
+only prints the snapshots that would be deleted.
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+Remove a specific snapshot by ID:
+.Bd -literal -offset indent
+$ plakar rm abc123
+.Ed
+.Pp
+Remove snapshots older than 30 days:
+.Bd -literal -offset indent
+$ plakar rm -before 30d
+.Ed
+.Pp
+Remove snapshots with a specific tag:
+.Bd -literal -offset indent
+$ plakar rm -tag daily-backup
+.Ed
+.Pp
+Remove snapshots older than 1 year with a specific tag:
+.Bd -literal -offset indent
+$ plakar rm -before 1y -tag daily-backup
+.Ed
+.Sh SEE ALSO
+.Xr plakar 1 ,
+.Xr plakar-backup 1

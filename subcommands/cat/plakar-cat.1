@@ -1,0 +1,43 @@
+.Dd May 5, 2026
+.Dt PLAKAR-CAT 1
+.Os
+.Sh NAME
+.Nm plakar-cat
+.Nd Display file contents from a Plakar snapshot
+.Sh SYNOPSIS
+.Nm plakar cat
+.Op Fl decompress
+.Op Fl highlight
+.Ar snapshotID : Ns Ar path ...
+.Sh DESCRIPTION
+The
+.Nm plakar cat
+command outputs the contents of
+.Ar path
+within Plakar snapshots to the
+standard output.
+It can decompress compressed files and optionally apply syntax
+highlighting based on the file type.
+.Pp
+The options are as follows:
+.Bl -tag -width Ds
+.It Fl decompress
+If set, Plakar attempts to decompress application/gzip files.
+.It Fl highlight
+Apply syntax highlighting to the output based on the file type.
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh EXAMPLES
+Display a file's contents from a snapshot:
+.Bd -literal -offset indent
+$ plakar cat abc123:/etc/passwd
+.Ed
+.Pp
+Display a file with syntax highlighting:
+.Bd -literal -offset indent
+$ plakar cat -highlight abc123:/home/op/korpus/driver.sh
+.Ed
+.Sh SEE ALSO
+.Xr plakar 1 ,
+.Xr plakar-backup 1

@@ -1,0 +1,10 @@
+**/.DS_Store
+/plakar
+**/vendor
+/dist
+/coverage.out
+/junit.xml
+.idea
+/ui/web/build/*
+!/ui/web/build/.gitkeep
+/.turbo

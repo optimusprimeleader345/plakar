@@ -1,0 +1,154 @@
+.Dd May 5, 2026
+.Dt PLAKAR-STORE 1
+.Os
+.Sh NAME
+.Nm plakar-store
+.Nd Manage Plakar store configurations
+.Sh SYNOPSIS
+.Nm plakar store
+.Ar subcommand ...
+.Sh DESCRIPTION
+The
+.Nm plakar store
+command manages the Plakar store configurations.
+.Pp
+The configuration consists in a set of named entries, each of them
+describing a Plakar store holding backups.
+.Pp
+A store is defined by at least a location, specifying the storage
+implementation to use, and some storage-specific parameters.
+.Pp
+The subcommands are as follows:
+.Bl -tag -width Ds
+.It Cm add Ar name Ar location Op Ar option Ns No = Ns Ar value ...
+Create a new store entry identified by
+.Ar name
+with the specified
+.Ar location .
+Specific additional configuration parameters can be set by adding
+.Ar option Ns No = Ns Ar value
+parameters.
+.It Cm check Ar name
+Check whether the store identified by
+.Ar name
+is properly configured.
+.It Xo
+.Cm import
+.Op Fl config Ar location
+.Op Fl overwrite
+.Op Fl rclone
+.Op Ar sections ...
+.Xc
+Import store configurations from various sources including files,
+piped input, or rclone configurations.
+.Pp
+By default, reads from stdin, allowing for piped input from other commands.
+.Pp
+The
+.Fl config
+option specifies a file or URL to read the configuration from.
+.Pp
+The
+.Fl overwrite
+option allows overwriting existing store configurations with
+the same names.
+.Pp
+The
+.Fl rclone
+option treats the input as an rclone configuration, useful for
+importing rclone remotes as Plakar stores.
+.Pp
+Specific sections can be imported by listing their names.
+.Pp
+Sections can be renamed during import by appending
+.Cm \&: Ns Ar newname .
+.Pp
+For detailed examples and usage patterns, see the
+.Lk https://plakar.io/docs/v1.1.0/guides/importing-configurations/
+Importing Configurations
+guide.
+.It Cm ping Ar name
+Try to connect to the store identified by
+.Ar name
+to make sure it is reachable.
+.It Cm rm Ar name
+Remove the store identified by
+.Ar name
+from the configuration.
+.It Cm set Ar name Op Ar option Ns No = Ns Ar value ...
+Set the
+.Ar option
+to
+.Ar value
+for the store identified by
+.Ar name .
+Multiple option/value pairs can be specified.
+.It Cm show Oo Fl secrets Oc Op Ar name ...
+Display the current stores configuration.
+If
+.Fl secrets
+is specified, sensitive information such as passwords or tokens will be shown.
+.It Cm unset Ar name Op Ar option ...
+Remove the
+.Ar option
+for the store entry identified by
+.Ar name .
+.El
+.Ss ENCRYPTION OPTIONS
+A store holding an encrypted repository needs a passphrase to be
+unlocked, and one of the following options provides it without a
+terminal:
+.Bl -tag -width passphrase_cmd
+.It Cm passphrase
+The passphrase itself.
+It is kept in the configuration file, and
+.Cm show
+hides it unless
+.Fl secrets
+is given.
+.It Cm passphrase_cmd
+A command whose single line of standard output is the passphrase, for
+when the secret should stay out of the configuration file.
+.El
+.Pp
+A store carrying neither option is prompted for on the terminal, which
+is why an unattended backup or synchronization needs one of them.
+.Ss HTTP AND HTTPS STORE OPTIONS
+When using an
+.Cm http://
+or
+.Cm https://
+location, the following additional options are available:
+.Bl -tag -width tls_no_verify
+.It Cm allow_cross_host_redirects
+Optional, set to
+.Cm true
+to follow a redirect to a different host.
+By default only redirects to the same host are followed.
+A redirect that changes the scheme,
+such as from HTTPS to HTTP,
+is always refused.
+.It Cm auth_token
+Bearer token sent in the
+.Dq Authorization
+header for every request.
+.It Cm insecure
+Optional, set to
+.Cm true
+to opt-in the usage of the
+.Cm auth_token
+on HTTP plaintext connections.
+.It Cm timeout
+Per-request timeout, default to
+.Dq 5m
+i.e. five minutes .
+.It Cm tls_no_verify
+Set to
+.Cm true
+to disable TLS certificate verification.
+Useful when the server uses a self-signed certificate.
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh SEE ALSO
+.Xr plakar 1

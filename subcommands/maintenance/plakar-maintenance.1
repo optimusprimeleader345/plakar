@@ -1,0 +1,21 @@
+.Dd May 5, 2026
+.Dt PLAKAR-MAINTENANCE 1
+.Os
+.Sh NAME
+.Nm plakar-maintenance
+.Nd Remove unused data from a Plakar repository
+.Sh SYNOPSIS
+.Nm plakar maintenance
+.Sh DESCRIPTION
+The
+.Nm plakar maintenance
+command removes unused blobs, objects, and chunks from a Plakar
+repository to reduce storage space.
+It identifies unreferenced data and reorganizes packfiles to ensure
+only active snapshots and their dependencies are retained.
+The maintenance process updates snapshot indexes to reflect these
+changes.
+.Sh EXIT STATUS
+.Ex -std
+.Sh SEE ALSO
+.Xr plakar 1

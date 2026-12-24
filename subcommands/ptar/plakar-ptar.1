@@ -1,0 +1,99 @@
+.Dd May 5, 2026
+.Dt PLAKAR-PTAR 1
+.Os
+.Sh NAME
+.Nm plakar-ptar
+.Nd generate a self-contained Kloset archive (.ptar)
+.Sh SYNOPSIS
+.Nm plakar ptar
+.Op Fl plaintext
+.Op Fl overwrite
+.Op Fl ignore Ar pattern
+.Op Fl ignore-file Ar file
+.Op Fl k Ar location
+.Fl o Ar file.ptar
+.Op Ar path ...
+.Sh DESCRIPTION
+The
+.Nm plakar ptar
+command creates a single portable archive
+(a
+.Sq .ptar
+file) that bundles one or more existing Plakar repositories
+.Pq Dq klosets
+and/or arbitrary filesystem paths into a self-contained package.
+The resulting archive preserves repository metadata, snapshots and
+data chunks, and is compressed and encrypted for secure transport or
+off-site storage.
+.Pp
+At least one data source must be supplied: either one or more
+.Fl k No or Fl kloset
+options naming remote or local kloset repositories, and/or one or more
+.Ar path
+arguments identifying files or directories to back up.
+The destination archive name is mandatory and supplied with
+.Fl o .
+.Pp
+Unless the
+.Fl overwrite
+flag is given,
+.Nm plakar ptar
+refuses to replace an existing archive.
+.Pp
+In addition to the flags described below,
+.Nm plakar ptar
+supports the location flags documented in
+.Xr plakar-query 7
+to precisely select which snapshots of the
+.Fl k
+klosets are bundled.
+Without any of them every snapshot is included.
+They do not affect the
+.Ar path
+arguments, which are always backed up in full.
+.Pp
+The options are as follows:
+.Bl -tag -width Ds
+.It Fl plaintext
+Disable transparent encryption of the archive.
+If omitted,
+.Nm plakar ptar
+encrypts repository data using a key derived from the passphrase
+specified via
+.Ev PLAKAR_PASSPHRASE
+or prompted interactively.
+.It Fl overwrite
+Overwrite an existing
+.Pa .ptar
+file at the destination path.
+.It Fl ignore Ar pattern
+Exclude files matching a gitignore-style pattern while backing up filesystem
+paths into the archive.
+May be specified multiple times.
+.It Fl ignore-file Ar file
+Read newline-separated gitignore-style patterns from
+.Ar file .
+Blank lines and comments are ignored.
+May be specified multiple times.
+.It Fl k Ar location , Fl kloset Ar location
+Add a kloset repository to include in the archive.
+May be specified multiple times to bundle several repositories.
+The location flags apply to each of them.
+.It Fl o Ar file.ptar
+Path of the archive to create.
+This option is required.
+.It Ar path ...
+Zero or more filesystem paths to back up directly into the archive.
+.El
+.Sh ENVIRONMENT
+.Bl -tag -width PLAKAR_PASSPHRASE
+.It Ev PLAKAR_PASSPHRASE
+Passphrase used to derive the encryption key when encryption is
+enabled.
+.El
+.Sh EXIT STATUS
+.Ex -std
+.Sh SEE ALSO
+.Xr plakar 1 ,
+.Xr plakar-backup 1 ,
+.Xr plakar-create 1

@@ -1,0 +1,91 @@
+name: Test Plakar Package Installation
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 11 * * *"
+
+jobs:
+  test-apt:
+    name: Test APT
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Update system and install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y curl sudo gnupg2
+
+      - name: Add Plakar APT repository
+        run: |
+          curl -fsSL https://www.plakar.io/dist/keys/community-v1.1.0.gpg | sudo gpg --dearmor -o /usr/share/keyrings/community-v1.1.0.gpg
+          echo "deb [signed-by=/usr/share/keyrings/community-v1.1.0.gpg] https://www.plakar.io/dist/repos/deb stable main" | sudo tee /etc/apt/sources.list.d/plakar.list
+          sudo apt-get update
+
+      - name: Install Plakar
+        run: |
+          sudo apt-get install -y plakar
+
+      - name: Verify installation
+        run: |
+          plakar version || (echo "❌ Plakar failed to install correctly" && exit 1)
+
+  test-rpm:
+    name: Test RPM (Fedora)
+    runs-on: ubuntu-latest
+    permissions: {}
+    container: fedora:44@sha256:43b29f65a41eb9c35e1cd5323e3bdf3b655c2357a9f4f1ff2f9c2798e5045d80
+    steps:
+      - name: Install dependencies
+        run: |
+          dnf install -y curl gnupg2
+
+      - name: Add Plakar RPM repository
+        run: |
+          cat <<EOF | tee /etc/yum.repos.d/plakar.repo
+          [plakar]
+          name=Plakar Repository
+          baseurl=https://www.plakar.io/dist/repos/rpm/$(uname -m)/
+          enabled=1
+          # The packages are unsigned; the signed metadata pins their checksums.
+          gpgcheck=0
+          repo_gpgcheck=1
+          gpgkey=https://www.plakar.io/dist/keys/community-v1.1.0.gpg
+          EOF
+
+      - name: Install Plakar
+        run: |
+          dnf install -y plakar
+
+      - name: Verify installation
+        run: |
+          plakar version || (echo "❌ Plakar failed to install correctly" && exit 1)
+
+  test-homebrew:
+    name: Test Homebrew (on Linux)
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Install Plakar
+        run: |
+          /home/linuxbrew/.linuxbrew/bin/brew install plakar
+
+      - name: Verify installation
+        run: |
+          /home/linuxbrew/.linuxbrew/bin/plakar version || (echo "❌ Plakar failed to install correctly" && exit 1)
+
+  test-homebrew-tap:
+    name: Test Homebrew tap (on Linux)
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Install Plakar
+        run: |
+          /home/linuxbrew/.linuxbrew/bin/brew install plakarkorp/tap/plakar
+
+      - name: Verify installation
+        run: |
+          /home/linuxbrew/.linuxbrew/bin/plakar version || (echo "❌ Plakar failed to install correctly" && exit 1)
