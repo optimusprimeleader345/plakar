@@ -1,0 +1,81 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ListScopedKlosetPrefix",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListBucket",
+        "s3:GetBucketLocation"
+      ],
+      "Resource": "arn:aws:s3:::REPLACE-WITH-VAULTOPS-BUCKET",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": [
+            "kloset/*",
+            "kloset"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ReadWriteKlosetObjects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:PutObject",
+        "s3:AbortMultipartUpload"
+      ],
+      "Resource": "arn:aws:s3:::REPLACE-WITH-VAULTOPS-BUCKET/kloset/*"
+    },
+    {
+      "Sid": "AllowKMSForBackupObjectsOnly",
+      "Effect": "Allow",
+      "Action": [
+        "kms:Encrypt",
+        "kms:Decrypt",
+        "kms:GenerateDataKey",
+        "kms:DescribeKey"
+      ],
+      "Resource": "arn:aws:kms:REPLACE-REGION:REPLACE-ACCOUNT-ID:key/REPLACE-KEY-ID",
+      "Condition": {
+        "StringEquals": {
+          "kms:ViaService": "s3.REPLACE-REGION.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "DenyDestructiveBackupActions",
+      "Effect": "Deny",
+      "Action": [
+        "s3:DeleteObject",
+        "s3:DeleteObjectVersion",
+        "s3:DeleteBucket",
+        "s3:PutBucketPolicy",
+        "s3:PutBucketAcl",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:BypassGovernanceRetention",
+        "s3:PutObjectRetention",
+        "s3:PutObjectLegalHold"
+      ],
+      "Resource": [
+        "arn:aws:s3:::REPLACE-WITH-VAULTOPS-BUCKET",
+        "arn:aws:s3:::REPLACE-WITH-VAULTOPS-BUCKET/*"
+      ]
+    },
+    {
+      "Sid": "DenyInsecureHTTPTransport",
+      "Effect": "Deny",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::REPLACE-WITH-VAULTOPS-BUCKET",
+        "arn:aws:s3:::REPLACE-WITH-VAULTOPS-BUCKET/*"
+      ],
+      "Condition": {
+        "Bool": {
+          "aws:SecureTransport": "false"
+        }
+      }
+    }
+  ]
+}
