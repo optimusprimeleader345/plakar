@@ -113,11 +113,31 @@ Organizations running mixed workloads across Linux servers, Docker containers, A
 | **Air-gapped plugin supply** | Offline `pkg build` / Signify-verified `.ptar` | Online-only registry pull | Supports disconnected/regulated environments while preserving signature verification. |
 | **Key custody** | Zero-trust user passphrase + split custody | Cloud KMS escrow / backdoor | Eliminates insider/vendor breach vector; documented operational risk (`R-6`). |
 
-## 10. Success Metrics, KPIs & Rubrics
+## 10. Prioritization (RICE), Success Metrics & Rubrics
 
+### RICE Prioritization Matrix
+Formula: `(Reach × Impact × Confidence) / Effort (person-months)` (`Reach`: `1–10` stores/quarter; `Impact`: `0.25–3.0`).
+
+| Initiative | Reach | Impact | Confidence | Effort (PM) | RICE Score | Priority |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Automated DR & Tamper Drill (`dr-drill.sh`)** | 10 | 2.0 | 100% | 0.25 | **80.0** | P0 — Done |
+| **Hardened `systemd` & Container Templates** | 9 | 2.0 | 100% | 0.5 | **36.0** | P0 — Done |
+| **AWS S3 WORM + IAM Deny-Delete IaC** | 8 | 2.5 | 90% | 0.5 | **36.0** | P0 — Done |
+| **Customer Validation Interviews (`3–5` admins)** | 10 | 2.5 | 90% | 0.5 | **45.0** | P1 — Next |
+| **Offline Local LLM Quality-Bar Eval (Ollama)** | 6 | 1.5 | 80% | 0.5 | **14.4** | P1 — Next |
+| **Multi-Source Snapshots (upstream `v1.2.0`)** | 8 | 2.5 | 80% | 2.0 | **8.0** | P2 — Later |
+
+### Success Metrics & Benchmarks
 - **North Star Metric:** *Verified Restorable Snapshots per Active Store* (30-day rolling).
 - **Verified Engine Baseline (Korpus 1M, `v1.0.6` → `v1.1.3`):** Backup `~3m → ~2m (−33%)`, Sync `~5m → ~4m (−20%)`, Restore `~60m → ~3m (−95%)`, Peak RAM `−40% to −66%`, Cache footprint `−55%`.
-- **Full RICE Prioritization, `20/24` Release Readiness Gate, Integration Evaluation Rubric, P0–P3 Severity Matrix & Risk Register:** See the root [`README.md`](../../README.md#product-management-rubrics).
+- **Full `20/24` Release Readiness Gate, Integration Evaluation Rubric, P0–P3 Severity Matrix & Risk Register:** See the root [`README.md`](../../README.md#product-management-rubrics).
+
+### Related Product & Validation Documents
+- [`VAULTOPS-ONE-PAGER.md`](./VAULTOPS-ONE-PAGER.md) — Executive brief
+- [`RUBRIK-RSCP-PRODUCT-ANALYSIS.md`](./RUBRIK-RSCP-PRODUCT-ANALYSIS.md) — Public-source RSC-P teardown & self-service diagnostics proposal
+- [`CUSTOMER-VALIDATION-TEMPLATE.md`](./CUSTOMER-VALIDATION-TEMPLATE.md) — Interview kit & decision-log template
+- [`vaultops/homelab-rto-rpo-report-template.md`](../../vaultops/homelab-rto-rpo-report-template.md) — Measured VM RTO/RPO template
+- [`vaultops/local-llm-eval-template.md`](../../vaultops/local-llm-eval-template.md) — Offline Ollama + MCP quality-bar protocol
 
 ## 11. Open Risks & Follow-Ups
 
