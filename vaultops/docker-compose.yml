@@ -1,0 +1,96 @@
+# VaultOps — Hardened Multi-Container Networked Backup Lab
+# Demonstrates: Docker isolation, non-root execution, capability dropping,
+# read-only rootfs, private bridge networking, TLS, append-only immutability,
+# and secret injection via environment variables (never CLI flags).
+#
+# Usage:
+#   export PLAKAR_SERVER_TOKEN="$(openssl rand -hex 32)"
+#   export PLAKAR_PASSPHRASE="vaultops-$(openssl rand -hex 24)"
+#   docker compose -f vaultops/docker-compose.yml up -d --build plakar-server
+#   docker compose -f vaultops/docker-compose.yml --profile ops run --rm plakar-client ls
+
+name: vaultops
+
+services:
+  plakar-server:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    container_name: vaultops-plakar-server
+    # Runs append-only store server (no --allow-delete => HTTP 403 on DELETE, 409 on overwrite)
+    command:
+      - "at"
+      - "/data/store"
+      - "server"
+      - "-listen"
+      - "0.0.0.0:9876"
+      - "-cert"
+      - "/certs/server.crt"
+      - "-key"
+      - "/certs/server.key"
+    environment:
+      # Token is read from env (never argv) so it never leaks via `ps`
+      PLAKAR_SERVER_TOKEN: "${PLAKAR_SERVER_TOKEN:?Set PLAKAR_SERVER_TOKEN before starting}"
+      PLAKAR_PASSPHRASE: "${PLAKAR_PASSPHRASE:?Set PLAKAR_PASSPHRASE before starting}"
+    volumes:
+      - plakar-store:/data/store
+      - plakar-cache:/home/plakar/.cache/plakar
+      - ./certs:/certs:ro
+    networks:
+      - vaultops-net
+    # Publish only to host loopback by default (least exposure)
+    ports:
+      - "127.0.0.1:9876:9876"
+    # Linux container security hardening matching plugins/docker.go posture
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+    restart: unless-stopped
+    healthcheck:
+      # TCP readiness probe via BusyBox nc — keeps PLAKAR_SERVER_TOKEN out of healthcheck argv/ps
+      test: ["CMD", "nc", "-z", "127.0.0.1", "9876"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  plakar-client:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    profiles: ["ops"]
+    environment:
+      PLAKAR_PASSPHRASE: "${PLAKAR_PASSPHRASE:?Set PLAKAR_PASSPHRASE}"
+    volumes:
+      - plakar-client-cache:/home/plakar/.cache/plakar
+      - ./sample-data:/source:ro
+      - ./restore-out:/restore:rw
+      - ./certs/ca.crt:/etc/ssl/certs/vaultops-ca.crt:ro
+    networks:
+      - vaultops-net
+    depends_on:
+      - plakar-server
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=128m
+
+volumes:
+  plakar-store:
+  plakar-cache:
+  plakar-client-cache:
+
+networks:
+  vaultops-net:
+    driver: bridge
+    internal: false
+    ipam:
+      config:
+        - subnet: 172.28.0.0/24

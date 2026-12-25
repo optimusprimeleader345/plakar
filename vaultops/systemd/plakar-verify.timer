@@ -1,0 +1,11 @@
+[Unit]
+Description=Run VaultOps cryptographic integrity check weekly
+
+[Timer]
+OnCalendar=Sun *-*-* 04:00:00
+RandomizedDelaySec=30m
+Persistent=true
+Unit=plakar-verify.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,41 @@
+[Unit]
+Description=VaultOps independent cryptographic integrity verification (plakar check)
+Documentation=https://www.plakar.io/docs/community
+After=network-online.target local-fs.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=plakar
+Group=plakar
+
+# Same restricted 0600 environment file (no secrets in CLI argv / ps)
+EnvironmentFile=/etc/vaultops/plakar.env
+
+ExecStart=/usr/local/bin/plakar at ${VAULTOPS_STORE} check
+
+# Read-only verification hardening: store needs no writes during check
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+
+ReadWritePaths=/var/lib/plakar-cache
+
+MemoryMax=1500M
+CPUQuota=60%
+TimeoutStartSec=1h
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=vaultops-verify

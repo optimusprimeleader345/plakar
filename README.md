@@ -33,7 +33,8 @@ Back up anything, store anywhere, restore everywhere — with zero-trust encrypt
 ## Table of Contents
 
 1. [Executive Overview](#executive-overview)
-2. [Product Requirements Document (PRD)](#product-requirements-document-prd)
+2. [VaultOps Infrastructure, DR & Security Evidence Matrix](#vaultops-infrastructure-dr--security-evidence-matrix)
+3. [Product Requirements Document (PRD)](#product-requirements-document-prd)
    - [Problem Statement & Opportunity](#problem-statement--opportunity)
    - [Vision & Value Proposition](#vision--value-proposition)
    - [Target Personas & Jobs-to-be-Done](#target-personas--jobs-to-be-done)
@@ -42,26 +43,26 @@ Back up anything, store anywhere, restore everywhere — with zero-trust encrypt
    - [Non-Functional Requirements](#non-functional-requirements)
    - [User Stories & Acceptance Criteria](#user-stories--acceptance-criteria)
    - [Assumptions, Constraints & Dependencies](#assumptions-constraints--dependencies)
-3. [System Architecture](#system-architecture)
+4. [System Architecture](#system-architecture)
    - [High-Level Architecture Diagram](#high-level-architecture-diagram)
    - [Backup, Verify & Restore Flow](#backup-verify--restore-flow)
    - [Repository Module Map](#repository-module-map)
-4. [Security, Cryptography & Threat Model](#security-cryptography--threat-model)
-5. [Metrics, Benchmarks & KPIs](#metrics-benchmarks--kpis)
+5. [Security, Cryptography & Threat Model](#security-cryptography--threat-model)
+6. [Metrics, Benchmarks & KPIs](#metrics-benchmarks--kpis)
    - [Verified Performance Benchmarks](#verified-performance-benchmarks)
    - [Product KPI Framework & North Star Metric](#product-kpi-framework--north-star-metric)
    - [Engineering & Reliability SLOs](#engineering--reliability-slos)
-6. [Product Management Rubrics](#product-management-rubrics)
+7. [Product Management Rubrics](#product-management-rubrics)
    - [Feature Prioritization Rubric (RICE)](#feature-prioritization-rubric-rice)
    - [Release Readiness & Quality Gate Rubric](#release-readiness--quality-gate-rubric)
    - [Integration Ecosystem Evaluation Rubric](#integration-ecosystem-evaluation-rubric)
    - [Data-Safety Incident Severity Matrix](#data-safety-incident-severity-matrix)
-7. [Risk Register & Mitigation Matrix](#risk-register--mitigation-matrix)
-8. [Product Roadmap](#product-roadmap)
-9. [Quickstart & Installation](#quickstart--installation)
-10. [CLI Reference Summary](#cli-reference-summary)
-11. [Development, Web UI & MCP Server](#development-web-ui--mcp-server)
-12. [Releasing, Contributing & Community](#releasing-contributing--community)
+8. [Risk Register & Mitigation Matrix](#risk-register--mitigation-matrix)
+9. [Product Roadmap](#product-roadmap)
+10. [Quickstart & Installation](#quickstart--installation)
+11. [CLI Reference Summary](#cli-reference-summary)
+12. [Development, Web UI & MCP Server](#development-web-ui--mcp-server)
+13. [Releasing, Contributing & Community](#releasing-contributing--community)
 
 ---
 
@@ -86,6 +87,46 @@ Back up anything, store anywhere, restore everywhere — with zero-trust encrypt
 - **Deduplicated & compressed storage** — content-defined chunking (CDC) with Zstd/LZ4 keeps multi-snapshot storage costs low.
 - **Zero-trust client-side encryption** — data and metadata are encrypted before leaving the client; storage backends never see plaintext.
 - **Portable & extensible** — gRPC-based integrations for filesystems, S3-compatible object stores, databases, Kubernetes, SaaS, and `.ptar` archives.
+
+---
+
+## VaultOps Infrastructure, DR & Security Evidence Matrix
+
+**VaultOps** packages this repository with runnable **Linux hardening, container/virtualization isolation, networking/TLS, backup/disaster recovery (DR), and zero-trust security** artifacts inside [`vaultops/`](./vaultops/).
+
+> **Attribution & Scope Note:** Core backup engine, Kloset immutable store, CLI/TUI, Web UI, `server/httpd/`, `plugins/docker.go`, and the February 2025 cryptography audit are upstream **PlakarKorp/plakar** (ISC License). The **`vaultops/`** labs (`docker-compose.yml`, hardened `systemd` units, automated tamper/DR drill, TLS/firewall runbook) plus this PRD, KPI framework, and evaluation rubrics form the **VaultOps operational & product-management showcase** built on top of Plakar.
+
+| Skill Domain | Concrete Evidence in This Repository | Hands-On VaultOps Artifact | Verification / Proof Command |
+| :--- | :--- | :--- | :--- |
+| **Linux Administration & Sandboxing** | Unix domain sockets & `flock` ([`cached/flock_unix.go`](./cached/flock_unix.go)), FUSE mounts & `-allow-others` ([`subcommands/mount/mount.go`](./subcommands/mount/mount.go)), env-only secrets (avoiding `ps` leakage), xattrs, `0700` socket dirs | Hardened `systemd` backup & verify services/timers with `ProtectSystem=strict`, `PrivateTmp=true`, `CapabilityBoundingSet=`, `MemoryMax`, `CPUQuota`, `EnvironmentFile=` ([`vaultops/systemd/`](./vaultops/systemd/)) | `systemd-analyze security plakar-backup.service` · `systemctl list-timers 'plakar-*'` |
+| **Virtualization & Containers** | Multi-stage static Go build on SHA-256-pinned Alpine `3.24` non-root image ([`Dockerfile`](./Dockerfile)); container plugin runner with `--cap-drop ALL`, `--security-opt no-new-privileges`, `--read-only --tmpfs /tmp`, SELinux `:Z` relabeling ([`plugins/docker.go`](./plugins/docker.go)); Kubernetes integration support | Isolated multi-container lab on private bridge subnet `172.28.0.0/24` with read-only rootfs, dropped capabilities, `tmpfs`, persistent volumes, and healthcheck ([`vaultops/docker-compose.yml`](./vaultops/docker-compose.yml)) | `docker compose -f vaultops/docker-compose.yml up -d --build plakar-server` |
+| **Networking & Transport Security** | HTTP/TLS resource server ([`server/httpd/httpd.go`](./server/httpd/httpd.go), [`subcommands/server/server.go`](./subcommands/server/server.go)): `Range` byte-slice streaming, `ReadHeaderTimeout: 10s`, `MaxHeaderBytes: 64 KiB`, mid-stream write-deadline abort, loopback warning, gRPC over Unix sockets, CORS/same-origin Web UI API | Local CA & SAN cert generation (`openssl`), least-privilege `ufw`/`nftables` rules, Nginx TLS-terminating reverse proxy with rate limiting, and `ss`/`curl`/`tcpdump` runbook ([`vaultops/networking-tls-lab.md`](./vaultops/networking-tls-lab.md)) | `openssl s_client -connect 127.0.0.1:9876 -CAfile vaultops/certs/ca.crt` · `ss -tulpn` |
+| **Backup & Disaster Recovery (DR)** | Kloset immutable content-addressed store, CDC dedup, 3-2-1 `sync`, `.ptar` archives, dry-run `prune` + 7-day `maintenance` delay, `repair` exclusive locking, verified 1M-item Korpus RTO/RAM benchmarks ([`CHANGELOG.md`](./CHANGELOG.md)) | Automated end-to-end DR & tamper-detection drill generating SHA-256 manifests, creating encrypted store, verifying `check`, **flipping packfile bytes** to prove corruption detection, and clean-room restore ([`vaultops/dr-drill.sh`](./vaultops/dr-drill.sh)) | `./vaultops/dr-drill.sh` *(outputs JSON RTO/check/restore report)* |
+| **Security & Zero-Trust Engineering** | Audited crypto (Argon2id `256 MiB`, AES-256-KW, AES-256-GCM-SIV, keyed BLAKE3 — [audit](./docs/audit/2025-02-cryptography.md)), 80-bit passphrase entropy gate ([`subcommands/create/create.go`](./subcommands/create/create.go)), constant-time Bearer auth (`subtle.ConstantTimeCompare`), append-only HTTP (`409`/`403`), Signify package signing ([`signify/`](./signify/)), strict restore confinement, opt-in MCP write gates ([`threat_model.md`](./.oss-scanner/threat_model.md)) | Fail-closed lab defaults (`no-new-privileges`, `cap_drop: [ALL]`, no `-allow-delete`, `0600` key/env permissions, `.gitignore` blocking `certs/` & `*.key`), plus negative security test probes (`401` unauth, `403` delete) | `curl -i -X DELETE ...` → `403 Forbidden` · `plakar pkg add` verifies Signify signature |
+
+### VaultOps Operational Topology (Containerized Lab)
+
+```mermaid
+flowchart LR
+    subgraph Host["Linux Host (ufw / nftables)"]
+        Timers["systemd Timers (backup + verify, ProtectSystem=strict, CapDrop)"]
+        subgraph Net["Docker Bridge: vaultops-net (172.28.0.0/24)"]
+            Client["plakar-client Container (non-root, read-only rootfs, cap_drop ALL)"]
+            Server["plakar-server Container (HTTPS :9876, Bearer Auth, Append-Only)"]
+        end
+        Store["Named Volume: plakar-store (Encrypted Kloset Packfiles)"]
+        Cache["Named Volume: plakar-cache"]
+        Certs["Read-Only Mount: /certs (TLS Cert + Key, 0600)"]
+    end
+
+    Client -->|"TLS + Bearer Token + Range GET/PUT"| Server
+    Server --> Store
+    Server --> Cache
+    Certs -.-> Server
+    Timers -->|"EnvironmentFile (0600)"| Store
+```
+
+*Start with [`vaultops/README.md`](./vaultops/README.md) for step-by-step execution and verification instructions.*
 
 ---
 

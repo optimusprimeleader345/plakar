@@ -1,0 +1,46 @@
+[Unit]
+Description=VaultOps encrypted backup run (Plakar)
+Documentation=https://www.plakar.io/docs/community
+After=network-online.target local-fs.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=plakar
+Group=plakar
+
+# Secrets and store configuration live in a root-owned 0600 file — never on CLI argv.
+# Example /etc/vaultops/plakar.env:
+#   PLAKAR_PASSPHRASE=<80-bit-plus-entropy-passphrase>
+#   VAULTOPS_STORE=/var/backups/kloset
+#   VAULTOPS_SOURCE=/etc
+EnvironmentFile=/etc/vaultops/plakar.env
+
+ExecStart=/usr/local/bin/plakar at ${VAULTOPS_STORE} backup -no-progress ${VAULTOPS_SOURCE}
+
+# Linux sandboxing & least-privilege hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+UMask=0077
+
+ReadWritePaths=/var/backups/kloset /var/lib/plakar-cache
+
+# Prevent runaway jobs from exhausting host resources
+MemoryMax=2G
+CPUQuota=80%
+TimeoutStartSec=1h
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=vaultops-backup
